@@ -1,0 +1,22 @@
+{
+  "date": "21.10.2026",
+  "slides": 38,
+  "baseline_version": "9.11",
+  "baseline_source_hash": "137f318309fb",
+  "real_cases": 22,
+  "synthetic_cases": 9,
+  "real_test_wins": 19,
+  "means_from_rounded_report_rows": {
+    "real_tikhonov_test": 0.03607545454545455,
+    "real_mlp_test": 0.015233636363636364
+  },
+  "model_retrained": false,
+  "sources": {
+    "pinn/results_real/report.md": "694a074c3f56e3a87cf30e7bfb4bfe29118098fc0b693ee1b9c441e9a9fb6784",
+    "pinn/archive/v911_experiment/restart_synthetic/report.md": "1b9714f908b60fd237935ed657fd0bfbed4ce3a1908aff1e2de96891929d7a97",
+    "pinn/archive/v912_experiment/report.md": "002eaf6b9a0311286447e28865a1e79878e457ec9543af6d6cd0e8e324294c72",
+    "Diplom.pdf": "0b9dff759e8cc02a39f9d925ad3e171481b96adfb068cb6eddd8a845796243f5",
+    "pinn/VERSIONS.md": "d097d3367f2fd1a9557145a4c5c6f7c290ad8b4cbae34b6d7e62b60d956528f3",
+    "pinn/archive/v911_debug14/report.md": "9717b5e2ebe09137cf2e9306408594e84d4a8a048b6072133b9fa79fa17b347b"
+  }
+}

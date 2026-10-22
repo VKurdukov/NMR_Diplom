@@ -1,5 +1,8 @@
 @echo off
 setlocal
+set OPENBLAS_NUM_THREADS=1
+set MKL_NUM_THREADS=1
+set OMP_NUM_THREADS=1
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment .venv was not found.
@@ -7,6 +10,5 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-.venv\Scripts\python.exe -m pinn.run_benchmark
+.venv\Scripts\python.exe -m pinn.run_benchmark --profile desktop %*
 pause
-

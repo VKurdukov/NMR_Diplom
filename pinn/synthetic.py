@@ -6,6 +6,9 @@ import numpy as np
 
 from .kernel import build_forward_matrix, trapezoid_weights
 
+SYNTHETIC_KINDS = ("gaussian", "lorentzian", "mixture", "double_gaussian", "edge_peak", "step", "delta",
+                   "triple_gaussian", "narrow_broad")
+
 
 @dataclass
 class SyntheticCase:
@@ -21,8 +24,8 @@ class SyntheticCase:
 
 def normalize_density(values: np.ndarray, grid: np.ndarray) -> np.ndarray:
     values = np.maximum(np.asarray(values, dtype=np.float64), 0.0)
-    # The diploma's first grid node is 1e-6 T. The continuous kernel is
-    # singular there, so this artificial endpoint has zero physical weight.
+    # Suppress the artificial first node near the kernel singularity, as in
+    # the PINN endpoint prior. This is a numerical choice, not a physical law.
     if grid[0] < 1e-4:
         values[0] = 0.0
     integral = float(np.sum(values * trapezoid_weights(grid)))
@@ -53,6 +56,12 @@ def distribution(kind: str, x: np.ndarray) -> np.ndarray:
         # A delta distribution represented by one narrow, grid-resolved peak.
         dx = float(np.mean(np.diff(x)))
         values = np.exp(-0.5 * ((x - 0.078) / (0.55 * dx)) ** 2)
+    elif kind == "triple_gaussian":
+        values = sum(mass/width*np.exp(-.5*((x-center)/width)**2)
+                     for mass,center,width in ((.32,.035,.004),(.4,.085,.007),(.28,.145,.01)))
+    elif kind == "narrow_broad":
+        values = (.22/.0025*np.exp(-.5*((x-.009)/.0025)**2)
+                  +.78/.03*np.exp(-.5*((x-.12)/.03)**2))
     else:
         raise ValueError(f"Unknown synthetic distribution: {kind}")
     return normalize_density(values, x)
@@ -87,5 +96,4 @@ def make_case(
 
 
 def all_cases(seed: int = 1234, noise_fraction: float = 0.005) -> list[SyntheticCase]:
-    kinds = ["gaussian", "lorentzian", "mixture", "double_gaussian", "edge_peak", "step", "delta"]
-    return [make_case(kind, seed + i, noise_fraction) for i, kind in enumerate(kinds)]
+    return [make_case(kind, seed + i, noise_fraction) for i, kind in enumerate(SYNTHETIC_KINDS)]

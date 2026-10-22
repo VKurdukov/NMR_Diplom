@@ -1,5 +1,88 @@
-trash_code_data/
+# Локальные окружения и кеши Python / инструментов.
 .venv/
+venv/
 .uv-cache/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Старые версии, пилоты, smoke-тесты и незавершённые эксперименты PINN.
+# Игнорируем содержимое архива, но сохраняем перечисленные ниже исключения.
+# Не используем /pinn/archive/ целиком: Git тогда не увидит вложенные исключения.
+/pinn/archive/*
+!/pinn/archive/README.md
+
+# Принятая v9.11: исходники для отката, без дубликатов результатов и кешей.
+!/pinn/archive/v9111_before_v912_20261019/
+/pinn/archive/v9111_before_v912_20261019/results/
+/pinn/archive/v9111_before_v912_20261019/results_real/
+
+# Завершённая синтетика v9.11 и точный исходный код её запуска.
+# Эти отчёты и PNG также нужны presentation/build_presentation.py.
+!/pinn/archive/v911_experiment/
+/pinn/archive/v911_experiment/*
+!/pinn/archive/v911_experiment/report.md
+!/pinn/archive/v911_experiment/restart_source/
+!/pinn/archive/v911_experiment/restart_synthetic/
+
+# Диагностика 14 К: сохраняем доказательные материалы, не бинарные checkpoints.
+!/pinn/archive/v911_debug14/
+/pinn/archive/v911_debug14/*
+!/pinn/archive/v911_debug14/report.md
+!/pinn/archive/v911_debug14/*.png
+
+# v9.12 — текущий эксперимент: сохраняем парные контроли и исходники.
+# Smoke / render-проверки внутри него остаются проигнорированными.
+!/pinn/archive/v912_experiment/
+/pinn/archive/v912_experiment/*
+!/pinn/archive/v912_experiment/report.md
+!/pinn/archive/v912_experiment/source/
+!/pinn/archive/v912_experiment/final_source/
+!/pinn/archive/v912_experiment/real_fixed/
+!/pinn/archive/v912_experiment/real_anneal/
+!/pinn/archive/v912_experiment/synthetic_fixed/
+!/pinn/archive/v912_experiment/synthetic_anneal/
+
+# Локальные веса и промежуточные численные выгрузки нейросети.
+# Исходные измерения test_data/ и дипломные данные этим не затрагиваются.
+/pinn/**/*.pt
+/pinn/**/*.pth
+/pinn/**/*.ckpt
+/pinn/**/*.npz
+/pinn/**/*.npy
+/pinn/**/metrics.csv
+
+# Презентация: PDF, скрипт, пояснения и sources.json сохраняются в Git.
+# Рисунки и QA-превью воспроизводятся скриптом; промежуточные проверки не нужны.
+/presentation/figures/
+/presentation/preview/
+/presentation/layout_check.json
+/presentation/validation.json
+
+# Локальные настройки, секреты, временные файлы и системный мусор.
+.idea/
+.env
+.env.*
+!.env.example
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+/trash_code_data/
+
+# Не игнорируем: рабочий код pinn/, README/VERSIONS, текущие PNG/report.md,
+# test_data/, literature/, Diplom.pdf и готовую PDF-презентацию.
+# Правила НЕ перестают отслеживать уже закоммиченные файлы автоматически.

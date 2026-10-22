@@ -2,27 +2,37 @@ from __future__ import annotations
 
 import torch
 from torch import nn
+from .config import TrainingConfig
 
 
 class DistributionNet(nn.Module):
-    """Positive neural representation of a local-field probability density."""
+    """Plain positive coordinate MLP: no Fourier encoding or Gaussian basis."""
 
-    def __init__(self, hidden: int = 96, depth: int = 4, fourier_features: int = 8) -> None:
+    def __init__(self, hidden: int = TrainingConfig.hidden, depth: int = TrainingConfig.depth,
+                 activation: str = TrainingConfig.activation,
+                 output: str = TrainingConfig.output) -> None:
         super().__init__()
-        # Reduces the low-frequency bias of a plain tanh MLP for narrow peaks.
-        self.register_buffer("frequencies", 2.0 ** torch.arange(fourier_features, dtype=torch.float64))
+        if hidden < 1 or depth < 1:
+            raise ValueError("hidden and depth must be positive")
+        if activation not in ("tanh", "silu"):
+            raise ValueError("activation must be tanh or silu")
+        if output not in ("softplus", "exp"):
+            raise ValueError("output must be softplus or exp")
+        self.output = output
+        nonlinearity = nn.Tanh if activation == "tanh" else nn.SiLU
         layers: list[nn.Module] = []
-        input_size = 1 + 2 * fourier_features
-        for _ in range(depth):
-            layers.extend([nn.Linear(input_size, hidden), nn.Tanh()])
-            input_size = hidden
-        layers.append(nn.Linear(input_size, 1))
+        for index in range(depth):
+            layers.extend([nn.Linear(1 if index == 0 else hidden, hidden), nonlinearity()])
+        layers.append(nn.Linear(hidden, 1))
         self.network = nn.Sequential(*layers)
-        self.softplus = nn.Softplus(beta=2.0)
-        self.log_amplitude = nn.Parameter(torch.tensor(0.0, dtype=torch.float64))
-        self.background = nn.Parameter(torch.tensor(0.0, dtype=torch.float64))
 
-    def forward(self, normalized_local_field: torch.Tensor) -> torch.Tensor:
-        phase = torch.pi * normalized_local_field * self.frequencies
-        features = torch.cat([normalized_local_field, torch.sin(phase), torch.cos(phase)], dim=1)
-        return self.softplus(self.network(features).squeeze(-1)) + 1e-12
+    def forward(self, coordinate: torch.Tensor) -> torch.Tensor:
+        if self.output == "exp":
+            # ONE MLP, not Gaussian components. A common reference is independent
+            # of the evaluation batch, so grid/dense/collocation normalizations
+            # agree. The normalization cancels this offset. The clamp is only a
+            # numerical dynamic-range guard, not a learned width or local weight.
+            reference = self.network(coordinate.new_zeros((1, 1))).reshape(())
+            log_ratio = self.network(coordinate).squeeze(-1) - reference
+            return torch.exp(log_ratio.clamp(-60., 60.))
+        return torch.nn.functional.softplus(self.network(coordinate).squeeze(-1)) + 1e-12
