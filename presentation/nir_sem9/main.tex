@@ -6,6 +6,8 @@
 \usepackage[main=russian,english]{babel}
 \IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{DejaVu Sans}}
 \usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 \usefonttheme[onlymath]{serif}
 \graphicspath{{figures/}}
 \definecolor{Accent}{HTML}{8C2937}
@@ -82,7 +84,7 @@
         \[
             \norm{f_1-f_2}_\infty\le C\norm{G_1'-G_2'}_\infty.
         \]
-        \small $G(d)=(g(B_c+d)-c)/A$, $C$ зависит от ядра. Ошибка производной спектра определяет границу ошибки плотности.
+        \small $G(d)=(g(B_c+d)-c)/A$, $C$ зависит от ядра. Оценка связывает ошибку плотности с ошибкой производной спектра.
     \end{column}
     \begin{column}{0.48\textwidth}
         \textbf{Конечное число измерений}
@@ -110,18 +112,62 @@
 
     \medskip
     \raggedright
-    Численный пример для двух заданных неотрицательных плотностей единичной массы. Осцилляции с периодом 10 мТл изменяют распределение на 21,2\%, однако разность нормированных спектров мала.
+    Численный пример для двух заданных неотрицательных плотностей единичной массы. Осцилляции с периодом 10 мТл дают относительное различие плотностей 21,2\% в норме $L^2$. Спектры практически совпадают.
 
     \medskip
-    Оценка по производной крыла и пример показывают, почему при выборе решения требуется регуляризация формы $f$.
+    Малая ошибка спектра может соответствовать большой ошибке распределения. Поэтому регуляризуется форма $f$.
 \end{frame}
 
-\begin{frame}{Нейросетевая параметризация и функционал}
+\begin{frame}{Физически информированная нейросеть (PINN)}
+    Physics-informed neural network — нейросеть, обучение которой учитывает известное физическое уравнение. В задаче ЯМР это интегральное уравнение для спектра.
+
+    \medskip
     \centering
-    \large $h\ \xrightarrow{\ \text{MLP }\ }\ f_\theta(h)\ \xrightarrow{\ \mathcal K_\delta\ }\ \widehat g(B)$
-    \par\smallskip\raggedright\normalsize
-    MLP $1\to32\to32\to1$, $\tanh$, 1153 параметра. Отдельная сеть для каждого спектра.
-    \smallskip
+    \begin{tikzpicture}[
+        x=1cm,y=1cm,font=\scriptsize,
+        flow/.style={-{Stealth[length=2mm]},thick,draw=Muted},
+        unit/.style={circle,draw=Muted,fill=white,minimum size=4.2mm,inner sep=0pt},
+        box/.style={rectangle,rounded corners=1.5pt,draw=Muted,fill=black!3,align=center,minimum height=0.95cm,inner sep=3pt},
+        physics/.style={box,draw=Accent,fill=Accent!7},
+        train/.style={flow,dashed,draw=Accent}
+    ]
+      \node[box,minimum width=1.5cm] (input) at (0.75,0) {$2t(h)-1$\\Вход сети};
+      \foreach \i/\y in {1/0.75,2/0.25,3/-0.25,4/-0.75}{
+          \node[unit] (l\i) at (2.15,\y) {};
+          \node[unit] (r\i) at (3.40,\y) {};
+          \draw[draw=Muted!65] (input.east) -- (l\i);
+      }
+      \foreach \i in {1,2,3,4}{
+          \foreach \j in {1,2,3,4}{\draw[draw=Muted!55] (l\i) -- (r\j);}
+      }
+      \node[unit,minimum size=5.8mm] (out) at (4.65,0) {};
+      \foreach \i in {1,2,3,4}{\draw[draw=Muted!65] (r\i)--(out);}
+      \node at (2.15,1.08) {32};
+      \node at (3.40,1.08) {32};
+      \node at (4.65,0.52) {$N_\theta$};
+      \node[align=center] at (2.8,-1.36) {Скрытые слои $\tanh$\\(нейроны схематично)};
+      \node[box,minimum width=2.35cm] (density) at (6.36,0) {Softplus,\\нулевые края,\\нормировка $f_\theta(h)$};
+      \node[physics,minimum width=2.31cm] (physics) at (9.13,0) {Физический оператор\\$A\mathcal K_\delta f_\theta+c$};
+      \node[box,minimum width=1.84cm] (prediction) at (11.71,0) {Спектр\\$\widehat g(B)$};
+      \draw[flow] (out)--(density);
+      \draw[flow] (density)--(physics);
+      \draw[flow] (physics)--(prediction);
+      \node[box,minimum width=2.35cm] (loss) at (9.13,-1.88) {Функция потерь\\$\mathcal J$};
+      \node[box,minimum width=1.84cm] (measurements) at (11.71,-1.88) {Измерения\\$(B_i,y_i)$};
+      \draw[flow] (prediction.south) -- ++(0,-0.26) -| (loss.north);
+      \draw[flow] (measurements.west)--(loss.east);
+      \draw[train] (loss.west) -- node[below]{Обновление весов $\theta$} (4.65,-1.88) -- (out.south);
+      \draw[flow] (density.south) -- ++(0,-0.7) -| (loss.north west);
+    \end{tikzpicture}
+    \par\smallskip\raggedright
+    \textbf{MLP $1\to32\to32\to1$ (1153 параметра).} Вход сети — преобразованная координата локального поля, результат после нормировки — плотность $f_\theta(h)$. Для каждого спектра оптимизируется отдельная сеть.
+    \medskip
+
+    Физический оператор вычисляет спектр, который сравнивается с измерениями. Разметка истинной плотности для обучения не требуется.
+    \source{Raissi et al. (2019), физически-информированная постановка задачи.}
+\end{frame}
+
+\begin{frame}{Параметризация плотности и функция потерь}
     \begin{columns}[T,onlytextwidth]
     \begin{column}{0.49\textwidth}
         \textbf{Параметризация плотности}
@@ -146,14 +192,17 @@
         \mathcal J=E_S+\lambda_s E_s+A^2(\lambda_2 R_2+\lambda_g R_g)+P_\delta.
         \]
         \begin{itemize}
-            \item $E_S$ — MSE по исходным точкам,
-            \item $E_s$ — ошибка по PCHIP,
+            \item $E_S$ — MSE спектра по измерениям,
+            \item $E_s$ — MSE по PCHIP-интерполяции,
             \item $R_2$ — кривизна плотности,
             \item $R_g$ — штраф за контрасты спектра,
             \item $P_\delta$ — штраф за сдвиг центра.
         \end{itemize}
     \end{column}
     \end{columns}
+    \medskip
+    \small Физическая невязка входит в $E_S=|S|^{-1}\sum_{i\in S}(\widehat g(B_i)-y_i)^2$. Модель прогнозирует спектр непосредственно через интегральный оператор.
+
     \smallskip
     \small \textbf{Связь с Тихоновым.} Оба подхода используют невязку спектра и штраф за кривизну. MLP задаёт непрерывное семейство допустимых распределений.
     \source{Тихонов (1963), Schäfer et al. (1995), Raissi et al. (2019).}
@@ -257,7 +306,7 @@
         \end{tabular}
 
         \medskip
-        \normalsize Test RMSE ниже в 19 из 22 случаев. Среднее снижение — 58\%.
+        \normalsize Test RMSE ниже в 19 из 22 случаев. Средний Test RMSE уменьшился на 58\%.
 
         \medskip
         Критерий знаков (двусторонний): $p=0{,}00086$ при независимых знаках парных разностей.
