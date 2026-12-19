@@ -203,15 +203,19 @@ def benchmark():
                        if len(c) == 6 and re.fullmatch(r"\d+\.\d+", c[0])])
     assert data.shape == (22, 5)
     t, full_t, full_n, test_t, test_n = data.T
-    fig, ax = plt.subplots(figsize=(7.1, 3.8), layout="constrained")
-    ax.plot(t, 1000*test_t, "s--", color=RUST, ms=4, lw=1.5, label="Тихонов")
-    ax.plot(t, 1000*test_n, "o-", color=BLUE, ms=4, lw=1.8, label="PINN v9.11")
+    fig, axes = plt.subplots(1, 2, figsize=(10.1, 3.5), sharey=True, layout="constrained")
+    for ax, title, reference, network in [
+        (axes[0], "Test RMSE — отложенные точки", test_t, test_n),
+        (axes[1], "Full RMSE — все измерения", full_t, full_n),
+    ]:
+        ax.plot(t, 1000*reference, "s--", color=RUST, ms=4, lw=1.5, label="Тихонов")
+        ax.plot(t, 1000*network, "o-", color=BLUE, ms=4, lw=1.8, label="PINN v9.11")
+        ax.set(title=title, xlabel="Температура, К", xticks=[5,10,15,20,25], ylim=(-2,96))
+        ax.grid(axis="y")
     worse = test_n > test_t
-    ax.scatter(t[worse], 1000*test_n[worse], facecolors="none", edgecolors=BLUE, s=80, lw=1.2)
-    ax.set(xlabel="Температура, К", ylabel=r"Test RMSE, $\times 10^3$",
-           xticks=[5,10,15,20,25], ylim=(-2,96))
-    ax.grid(axis="y")
-    ax.legend(loc="upper right")
+    axes[0].scatter(t[worse], 1000*test_n[worse], facecolors="none", edgecolors=BLUE, s=80, lw=1.2)
+    axes[0].set_ylabel(r"RMSE, $\times 10^3$")
+    axes[1].legend(loc="upper right")
     save(fig, "real_rmse")
     wins = int(np.sum(test_n < test_t))
     print("Real means (Test, Full):", test_t.mean(), test_n.mean(), full_t.mean(), full_n.mean())
@@ -222,7 +226,7 @@ def benchmark():
     ref, net = (np.array([r[1:] for r in group]) for group in (pairs[::2], pairs[1::2]))
     print("Synthetic means (density, Test):", ref.mean(axis=0), net.mean(axis=0))
     print("Synthetic wins:", (net < ref).sum(axis=0))
-    assert wins == 19 and np.all((net < ref).sum(axis=0) == [4,5])
+    assert wins == 19 and np.all(full_n < full_t) and np.all((net < ref).sum(axis=0) == [4,5])
     # Preserve the original reconstruction panel as evidence, without digitizing curves.
     shutil.copyfile(synthetic.parent / "mixture.png", FIGURES / "mixture.png")
     for temperature in ("3.50K", "14.00K"):

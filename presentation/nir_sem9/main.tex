@@ -323,17 +323,14 @@
 \end{frame}
 
 \begin{frame}{Результаты на экспериментальных спектрах}
+    \centering
+    \includegraphics[width=\textwidth,height=0.48\textheight,keepaspectratio]{real_rmse.pdf}
+    \source{Кольцами отмечены 4,5 К, 5,5 К и 7,5 К, где Test RMSE PINN выше. Масштаб ошибок одинаковый.}
+    \smallskip\raggedright
     \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.57\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{real_rmse.pdf}
-      \source{Кольцами отмечены 4,5 К, 5,5 К и 7,5 К, где Test RMSE PINN выше.}
-    \end{column}
-    \begin{column}{0.40\textwidth}
-        \textbf{Средние ошибки по 22 спектрам}
-        \medskip
-
+    \begin{column}{0.42\textwidth}
         \small
+        \textbf{Средние ошибки по 22 спектрам}\par\smallskip
         \begin{tabular}{@{}lrr@{}}
         \toprule
         & Тихонов & PINN\\
@@ -342,19 +339,15 @@
         Full RMSE & 0,02389 & 0,00549\\
         \bottomrule
         \end{tabular}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+        \small Test RMSE ниже в 19 из 22 случаев, средний Test RMSE уменьшился на 58\%. Full RMSE ниже во всех 22 случаях.
 
-        \medskip
-        \normalsize Test RMSE ниже в 19 из 22 случаев. Средний Test RMSE уменьшился на 58\%.
-
-        \medskip
-        Критерий знаков (двусторонний): $p=0{,}00086$ при независимых знаках парных разностей.
-
-        \medskip
-        \small Одна температурная серия использовалась при разработке. Вывод предварительный.
+        \smallskip
+        Критерий знаков для Test RMSE (двусторонний) даёт $p=0{,}00086$ при независимых знаках парных разностей.
     \end{column}
     \end{columns}
-    \medskip
-    \small Сравниваются полные процедуры восстановления. Истинное экспериментальное распределение локальных полей неизвестно.
+    \source{Температурная серия участвовала в разработке, сравнение процедур предварительное. Истинная плотность неизвестна.}
 \end{frame}
 
 \begin{frame}{Восстановленные распределения локальных полей}
