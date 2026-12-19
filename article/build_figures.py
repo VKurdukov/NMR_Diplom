@@ -10,6 +10,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FixedLocator, NullLocator, StrMethodFormatter
 import numpy as np
+from scipy.stats import binom, binomtest
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -52,6 +53,21 @@ def report_rows(path):
             yield [cell.strip() for cell in line.strip('|').split('|')]
 
 
+def report_paired_difference(label, reference, neural):
+    differences = np.sort(np.asarray(reference) - np.asarray(neural))
+    nonzero = differences[differences != 0]
+    wins = np.count_nonzero(nonzero > 0)
+    p_value = binomtest(wins, len(nonzero), p=.5).pvalue
+    n = len(differences)
+    ranks = [k for k in range(1, n // 2 + 1) if 2 * binom.cdf(k - 1, n, .5) <= .05]
+    k = max(ranks)
+    bounds = differences[k - 1], differences[n - k]
+    coverage = 1 - 2 * binom.cdf(k - 1, n, .5)
+    print(f'{label}: median={np.median(differences):.5f}, '
+          f'interval=[{bounds[0]:.5f}, {bounds[1]:.5f}], '
+          f'nominal coverage={coverage:.4f}, sign p={p_value:.8f}')
+
+
 def observations():
     samples = {item.temperature: item for item in load_all_field_sweeps(ROOT / 'test_data')}
     fig, (left, right) = plt.subplots(1, 2, figsize=(7.1, 2.67), sharey=True, layout='constrained')
@@ -80,6 +96,10 @@ def observations():
     save(fig, 'observations')
     print('Experimental sweeps and sample-count range:', len(samples),
           min(len(item.field) for item in samples.values()), max(len(item.field) for item in samples.values()))
+    total = sum(len(item.field) for item in samples.values())
+    test_count = sum(len(item.field) // 5 for item in samples.values())
+    print('Experimental sample counts [total, train, validation, test]:',
+          total, total - 2 * test_count, test_count, test_count)
 
 
 def operator_example():
@@ -165,6 +185,7 @@ def real_results():
     save(fig, 'real_rmse')
     print('Real means [Tikhonov fit, neural fit, Tikhonov test, neural test]:', np.mean(np.array(rows)[:, 1:5], axis=0))
     print('Neural wins [full, held-out]:', (fit_n < fit_t).sum(), (test_n < test_t).sum(), 'higher test errors at', t[losses])
+    report_paired_difference('Experimental held-out RMSE', test_t, test_n)
 
 
 def synthetic_results():
@@ -194,6 +215,8 @@ def synthetic_results():
     save(fig, 'synthetic_errors')
     print('Synthetic means [density L2, spectral RMSE]:', tikhonov.mean(axis=0), neural.mean(axis=0))
     print('Synthetic neural wins [density, spectral]:', (neural < tikhonov).sum(axis=0))
+    report_paired_difference('Synthetic density error', tikhonov[:, 0], neural[:, 0])
+    report_paired_difference('Synthetic held-out RMSE', tikhonov[:, 1], neural[:, 1])
 
 
 if __name__ == '__main__':

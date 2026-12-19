@@ -1,0 +1,342 @@
+% Сборка: xelatex main.tex (дважды) или tectonic main.tex.
+% Структура доклада ориентирована на шаблон НИР кафедры:
+% https://github.com/kisnikser/intsystems-slides/tree/main/report
+\documentclass[10pt,aspectratio=169]{beamer}
+\usepackage{fontspec}
+\usepackage[main=russian,english]{babel}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{DejaVu Sans}}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usefonttheme[onlymath]{serif}
+\graphicspath{{figures/}}
+\definecolor{Accent}{HTML}{8C2937}
+\definecolor{Ink}{HTML}{152530}
+\definecolor{Muted}{HTML}{52616D}
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{frametitle}{fg=Accent,bg=white}
+\setbeamercolor{title}{fg=Accent}
+\setbeamercolor{structure}{fg=Accent}
+\setbeamercolor{block title}{fg=Accent,bg=black!5}
+\setbeamercolor{block body}{fg=Ink,bg=black!3}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[page number]
+\setbeamersize{text margin left=0.65cm,text margin right=0.65cm}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{title}{size=\Large,series=\bfseries}
+\setbeamertemplate{itemize item}{\small\textbullet}
+\setbeamertemplate{itemize subitem}{\scriptsize\textbullet}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\RMSE}{\operatorname{RMSE}}
+\newcommand{\source}[1]{\par\vspace{0.25em}{\scriptsize\color{Muted}#1}}
+
+\title{Восстановление распределения локальных магнитных полей по спектрам ЯМР методами PINN}
+\author{Курдюков В. М.\\[0.4em]\small Научный руководитель — Грабовой А. В.,\\[-0.1em]кандидат физико-математических наук}
+\institute{Кафедра интеллектуальных систем ФПМИ МФТИ\\Группа М05-602а}
+\date{НИР, 9-й семестр, декабрь 2026 г.}
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}{Постановка обратной задачи}
+    \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.57\textwidth}
+        \small
+        \textbf{Экспериментальные данные.} Спектр $\mathcal D=\{(B_i,y_i)\}_{i=1}^{N}$ при фиксированной частоте. $B_i$ — внешнее поле, $y_i$ — интегральная интенсивность спинового эха.
+
+        \medskip
+        \textbf{Цель исследования} — восстановить плотность модуля локального поля $f(h)$ из уравнения
+        \[
+            y_i=A\int_a^b K_\delta(B_i,h) f(h)\dd h+c+\varepsilon_i,
+        \]
+        \[
+            f\geq0,\quad \int_a^b f(h)\dd h=1,\quad A,c\geq0.
+        \]
+        $[a,b]=[10^{-6},0{,}2]$ Тл, $B_c=B_0+\delta$, $B_0=0{,}72525$ Тл. Оценивается также сдвиг центра $\delta$.
+    \end{column}
+    \begin{column}{0.40\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{observations.pdf}
+        \source{Исходные спектры $^7$Li в $\mathrm{LiCuFe_2(VO_4)_3}$, частота 12 МГц.}
+    \end{column}
+    \end{columns}
+    \vspace{0.15em}
+    Для изотропного порошка из $B_c^2=B^2+h^2+2Bh\cos\alpha$ при $h<B_c$ получаем ядро
+    \[
+      K_\delta(B,h)=\frac{B^2+B_c^2-h^2}{hB^2}\,\mathbf 1_{\{|B-B_c|\le h\}}.
+    \]
+\end{frame}
+
+\begin{frame}{Можно ли однозначно восстановить распределение?}
+    \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \textbf{Непрерывный спектр без шума}
+
+        \smallskip
+        При известных амплитуде, центре и фоне полное правое крыло определяет непрерывную плотность однозначно.
+        \smallskip
+
+        Дифференцирование интеграла по $d=B-B_c$ даёт уравнение Вольтерра второго рода и оценку
+        \[
+            \norm{f_1-f_2}_\infty\le C\norm{G_1'-G_2'}_\infty.
+        \]
+        \small $G(d)=(g(B_c+d)-c)/A$, $C$ зависит от ядра. Ошибка производной спектра определяет границу ошибки плотности.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+        \textbf{Конечное число измерений}
+
+        \smallskip
+        Для $N$ измерений существует $v\ne0$ с условиями для всех $i$
+        \[
+            \int_a^b v(h)\dd h=0,\quad (\mathcal K_\delta v)(B_i)=0.
+        \]
+        \small Построение: $N+2$ гладких функций с непересекающимися носителями в области $f>0$ и $N+1$ линейное условие.
+
+        \smallskip
+        \normalsize Плотности $f$ и $f+\epsilon v$ дают одинаковые измерения при малом $\epsilon$.
+    \end{column}
+    \end{columns}
+    \medskip
+    \begin{block}{Цель регуляризации}
+      Выбрать гладкое распределение, согласующееся с измерениями и физическими ограничениями.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Некорректность задачи: сглаживание интегральным оператором}
+    \centering
+    \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{operator_smoothing.pdf}
+
+    \medskip
+    \raggedright
+    Численный пример для двух заданных неотрицательных плотностей единичной массы. Осцилляции с периодом 10 мТл изменяют распределение на 21,2\%, однако разность нормированных спектров мала.
+
+    \medskip
+    Оценка по производной крыла и пример показывают, почему при выборе решения требуется регуляризация формы $f$.
+\end{frame}
+
+\begin{frame}{Нейросетевая параметризация и функционал}
+    \centering
+    \large $h\ \xrightarrow{\ \text{MLP }\ }\ f_\theta(h)\ \xrightarrow{\ \mathcal K_\delta\ }\ \widehat g(B)$
+    \par\smallskip\raggedright\normalsize
+    MLP $1\to32\to32\to1$, $\tanh$, 1153 параметра. Отдельная сеть для каждого спектра.
+    \smallskip
+    \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+        \textbf{Параметризация плотности}
+        \small
+        \[
+        \begin{aligned}
+          x&=(h-a)/(b-a),\\
+          t&=\frac{\log(1+x/s)}{\log(1+1/s)},\quad s=0{,}05,\\
+          v_\theta(x)&=x(1-x)^2\operatorname{softplus}(N_\theta(2t-1)),\\
+          f_\theta(h)&=\frac{v_\theta(x(h))}{\int_a^b v_\theta(x(u))\dd u}.
+        \end{aligned}
+        \]
+        Неотрицательность, нулевые значения на границах, единичная масса.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+        \textbf{Функция потерь}
+        \small
+        \[
+            \widehat g(B)=A(\mathcal K_\delta f_\theta)(B)+c,
+        \]
+        \[
+        \mathcal J=E_S+\lambda_s E_s+A^2(\lambda_2 R_2+\lambda_g R_g)+P_\delta.
+        \]
+        \begin{itemize}
+            \item $E_S$ — MSE по исходным точкам,
+            \item $E_s$ — ошибка по PCHIP,
+            \item $R_2$ — кривизна плотности,
+            \item $R_g$ — штраф за контрасты спектра,
+            \item $P_\delta$ — штраф за сдвиг центра.
+        \end{itemize}
+    \end{column}
+    \end{columns}
+    \smallskip
+    \small \textbf{Связь с Тихоновым.} Оба подхода используют невязку спектра и штраф за кривизну. MLP задаёт непрерывное семейство допустимых распределений.
+    \source{Тихонов (1963), Schäfer et al. (1995), Raissi et al. (2019).}
+\end{frame}
+
+\begin{frame}{Регуляризация в логарифмической координате}
+    \small
+    При $q(x)=(b-a)f_\theta(a+(b-a)x)$ и $\ell=\log(1+1/s)$ имеем
+    \[
+        J=\frac{\dd x}{\dd t}=\ell(s+x),\qquad r(t)=Jq(x(t)),\qquad r(t)\dd t=q(x)\dd x.
+    \]
+    \[
+        R_2=\int_0^1[r''(t)]^2\dd t,\qquad
+        r''=J^3q''+3\ell J^2q'+\ell^2Jq.
+    \]
+    Якобиан сохраняет вероятностную массу.
+
+    \medskip
+    \textbf{Зависимость штрафа от ширины пика.} Для пика массы $M_0$, ширины $w$ и формы $\varphi$ единичной массы, $r_w(t)=M_0w^{-1}\varphi((t-t_0)/w)$, получаем
+      \[
+        R_2(r_w)=\frac{M_0^2}{w^5}\int [\varphi''(z)]^2\dd z.
+      \]
+      При уменьшении ширины вдвое $R_2$ возрастает в 32 раза при фиксированной массе и форме.
+    \medskip
+
+    \textbf{Отбор решения.} Минимальная кривизна среди кандидатов с допустимыми ошибками обучения и валидации. Допуски учитывают шум и ошибку модели. Правило едино для всех температур.
+\end{frame}
+
+\begin{frame}{Оценка ошибки численного интегрирования}
+    \small $I_\Delta f=\sum_j f(h_j)\phi_j$ — кусочно-линейный интерполянт, $\Delta$ — максимальный шаг. Матрица $Q$ точно интегрирует $I_\Delta f$ с учётом границы носителя ядра. Для $f\in C^2([a,b])$:
+    \[
+        \left|(\mathcal K_\delta f)(B_i)-(Q\mathbf f)_i\right|
+        \leq\frac{\Delta^2}{8}\norm{f''}_\infty\int_a^b|K_\delta(B_i,h)|\dd h.
+    \]
+    \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{quadrature.pdf}
+      \source{14 К. Параметры каждой обученной сети и нормировка фиксированы вдоль кривой.}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \textbf{Диагностика 14 К.} При уточнении с 70 до 4481 узла RMSE вырос с 0,00202 до 0,01436.
+
+      \medskip
+      \textbf{Контрольный эксперимент.} Сеть, обученная на 561 узле с более сильной регуляризацией, сохраняет RMSE около 0,00222 при уточнении сетки.
+
+      \medskip
+      Малая ошибка на обучающей сетке требует проверки точности интеграла. Из оценки следует, что для узких пиков может потребоваться меньший шаг $\Delta$.
+    \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Данные и схема вычислительного эксперимента}
+    \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \textbf{Эксперимент}
+        \begin{itemize}
+          \item 22 спектра, 3,5--25 К, частота 12 МГц.
+          \item 1133 исходные точки (27--71 в спектре).
+          \item Разбиение: 691 TRAIN, 221 VALIDATION, 221 TEST.
+        \end{itemize}
+        \textbf{Симуляция}
+        \begin{itemize}
+          \item 9 известных профилей, включая смесь и дельта-подобный пик.
+          \item 111 точек по $B$, 70 узлов по $h$, шум $\sigma=0{,}005$.
+        \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+        \textbf{Два режима восстановления}
+        \begin{enumerate}
+          \item Подбор параметров по TRAIN и VALIDATION. Для проверки — обучение на их объединении, точный PCHIP по доступным узлам, RMSE на исходных TEST-точках.
+          \item Для восстановления $f$ — отдельное обучение с точным PCHIP по всем исходным точкам спектра.
+        \end{enumerate}
+        Интерполяция задаёт мягкое ограничение формы между измерениями. Её значения зависимы от исходных узлов.
+    \end{column}
+    \end{columns}
+    \medskip
+    \small Тихонов — исходный решатель (70 узлов, $D_2$, подбор $\lambda$ по GCV). Для реальных спектров PINN использует ячеечную квадратуру, для симуляций — трапеций.
+    \source{Нормировка экспериментального спектра использует его полный максимум по модулю. Версия 9.11, код 137f318309fb.}
+\end{frame}
+
+\begin{frame}{Результаты на экспериментальных спектрах}
+    \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.57\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{real_rmse.pdf}
+      \source{Кольцами отмечены 4,5 К, 5,5 К и 7,5 К, где Test RMSE PINN выше.}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+        \textbf{Средние ошибки по 22 спектрам}
+        \medskip
+
+        \small
+        \begin{tabular}{@{}lrr@{}}
+        \toprule
+        & Тихонов & PINN\\
+        \midrule
+        Test RMSE & 0,03608 & 0,01523\\
+        Full RMSE & 0,02389 & 0,00549\\
+        \bottomrule
+        \end{tabular}
+
+        \medskip
+        \normalsize Test RMSE ниже в 19 из 22 случаев. Среднее снижение — 58\%.
+
+        \medskip
+        Критерий знаков (двусторонний): $p=0{,}00086$ при независимых знаках парных разностей.
+
+        \medskip
+        \small Одна температурная серия использовалась при разработке. Вывод предварительный.
+    \end{column}
+    \end{columns}
+    \medskip
+    \small Сравниваются полные процедуры восстановления. Истинное экспериментальное распределение локальных полей неизвестно.
+\end{frame}
+
+\begin{frame}{Восстановленные распределения локальных полей}
+    \begin{columns}[T,onlytextwidth]
+      \begin{column}{0.49\textwidth}
+        \centering
+        \textbf{3,5 К}\par\smallskip
+        \includegraphics[width=\linewidth,viewport=20 282 435 531.5,clip]{density_3.50K.png}
+        \smallskip
+        \small Узкая компонента и широкая область больших локальных полей.
+      \end{column}
+      \begin{column}{0.49\textwidth}
+        \centering
+        \textbf{14 К}\par\smallskip
+        \includegraphics[width=\linewidth,viewport=20 282 435 531.5,clip]{density_14.00K.png}
+        \smallskip
+        \small Узкое распределение с затухающим хвостом.
+      \end{column}
+    \end{columns}
+    \medskip
+    \small Оранжевая кривая — Тихонов, синяя — PINN по всем измерениям, фиолетовая — PINN без TEST. Полоса на графике 3,5 К показывает разброс при проверке чувствительности на TRAIN.
+
+    \source{Графики из завершённого эксперимента v9.11. Истинная плотность экспериментального образца неизвестна.}
+\end{frame}
+
+\begin{frame}{Результаты на синтетических распределениях}
+    \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.51\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,viewport=22 282 435 531.5,clip]{mixture.png}
+        \source{Смесь Гаусса и Лоренца. Чёрная — истина, оранжевая — Тихонов, синяя — PINN (все точки), фиолетовая — без TEST. Полоса — чувствительность TRAIN.}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+        \small
+        \begin{tabular}{@{}lrr@{}}
+        \toprule
+        Среднее по 9 профилям & Тихонов & PINN\\
+        \midrule
+        Test RMSE & 0,00692 & 0,00758\\
+        $\norm{\hat f-f^*}_2/\norm{f^*}_2$ & 0,1300 & 0,1382\\
+        \bottomrule
+        \end{tabular}
+
+        \medskip
+        \normalsize По ошибке плотности PINN лучше в 4 из 9 случаев, по Test RMSE — в 5 из 9. Оба критерия знаков дают $p=1$.
+
+        \medskip
+        Для смеси Test RMSE снижается с 0,00727 до 0,00569, ошибка плотности возрастает с 0,0689 до 0,0972.
+    \end{column}
+    \end{columns}
+    \medskip
+    Дельта-подобный профиль остаётся сложным случаем: относительная ошибка плотности 0,4932 у Тихонова и 0,5478 у PINN. Нужна оценка разрешающей способности по форме распределения.
+\end{frame}
+
+\begin{frame}{Результаты семестра и дальнейшая работа}
+    \textbf{Полученные результаты}
+    \begin{itemize}
+        \item Выведено уравнение Вольтерра для правого крыла и оценка устойчивости. Установлена неоднозначность по конечной выборке.
+        \item Обоснована регуляризация кривизны плотности с сохранением массы в логарифмической координате.
+        \item Получена оценка ошибки квадратуры и реализован адаптивный контроль сетки. Подготовлен англоязычный черновик статьи.
+    \end{itemize}
+    \medskip
+    \textbf{Дальнейшие исследования}
+    \begin{itemize}
+        \item Обобщить оператор на асимметричные спектры с учётом угловой анизотропии, режима $h\ge B_c$ и уширения. Исследовать инверсию каждого крыла.
+        \item Разработать адаптивную квадратуру по массе, новые регуляризаторы и способы оценки неопределённости. Сравнить с Тихоновым при одинаковых условиях.
+        \item Исследовать совместную инверсию спектров разных частот и температур. Оценить идентифицируемость физических параметров и их температурные зависимости.
+    \end{itemize}
+    \source{Статья, данные и код: \href{https://github.com/VKurdukov/NMR_Diplom}{github.com/VKurdukov/NMR\_Diplom}.}
+\end{frame}
+
+\end{document}

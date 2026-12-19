@@ -1,7 +1,7 @@
 #let title = [Reconstruction of Local Magnetic Field \
   Distributions from Powder NMR Spectra \
   with a Physics-Informed Neural Network]
-#set document(title: title)
+#set document(title: title, author: ("V. M. Kurdyukov", "A. V. Grabovoy"))
 #set page(paper: "a4", margin: (x: 24mm, top: 20mm, bottom: 20mm), numbering: "1")
 #set text(font: "Times New Roman", size: 11pt, lang: "en")
 #set par(justify: true, leading: .63em, spacing: .78em)
@@ -18,7 +18,7 @@
 }
 #show figure.caption: set text(size: 9.5pt)
 #show bibliography: set text(size: 9.5pt)
-#show bibliography: set par(spacing: .55em, leading: .55em)
+#show bibliography: set par(spacing: .4em, leading: .5em)
 #set table(stroke: (x: none, y: .35pt + rgb("c1cad1")), inset: (x: 7pt, y: 4pt))
 #show table.cell: set par(justify: false)
 #let compound = [LiCuFe₂(VO₄)₃]
@@ -28,10 +28,10 @@
 #align(center)[
   #text(size: 19pt, weight: "bold")[#title]
   #v(.55em)
-  #text(size: 10pt, fill: rgb("4c5b66"))[Manuscript draft · Author and affiliation details pending]
+  #text(size: 11pt)[V. M. Kurdyukov, A. V. Grabovoy]
 ]
 
-*Abstract.* Powder averaging makes nuclear magnetic resonance (NMR) spectra sensitive to the distribution of local magnetic fields while attenuating fine structure in that distribution. We examine whether a physics-informed neural representation can fit sparse field-swept spectra while retaining the structure of the underlying density. The model represents the density by a nonnegative, normalized multilayer perceptron and calculates the spectrum with an integral operator derived from the vector resonance condition. The inversion penalizes curvature in a logarithmic field coordinate, with the density transformed by its Jacobian, and tests quadrature accuracy by reevaluating each fitted profile on finer grids. Across 22 #lithium spectra of #compound measured at approximately 12 MHz and 3.5–25 K, the mean root-mean-square error at held-out field samples was 0.01523 for the neural procedure and 0.03608 for a reference Tikhonov procedure, with lower neural error in 19 spectra. In nine simulations with known densities, the neural procedure gave smaller density error in four cases, and its mean relative density error was 0.1382 compared with 0.1300 for Tikhonov. A grid-refinement control at 14 K and a forward simulation with perturbed densities distinguish quadrature error from loss of identifiability due to finite sampling. Together, the comparisons show that spectral prediction, quadrature accuracy, and density recovery require separate assessment.
+*Abstract.* Powder averaging attenuates fine structure in the distribution of local magnetic fields. We estimate this distribution from discrete field-swept nuclear magnetic resonance (NMR) spectra without observations of the density itself. A multilayer perceptron maps a scalar local-field coordinate to a nonnegative, normalized density. A fixed-form integral operator maps this density to the measured intensity. The estimator penalizes the curvature of the density in a logarithmic coordinate and checks the integral of each fitted profile on finer grids. On 22 #lithium spectra of #compound measured at 12 MHz and 3.5–25 K, the mean held-out spectral RMSE was 0.01523 for the neural procedure and 0.03608 for the reference Tikhonov procedure. The neural error was lower in 19 spectra (two-sided sign test, $p=0.00086$ under independent signs). This test is exploratory because the spectra come from one temperature series used in method development. In nine simulations, mean relative density errors were 0.1382 for the neural procedure and 0.1300 for Tikhonov. The simulation comparison did not detect a difference in density recovery. A grid-refinement control at 14 K shows that the computed residual can change for a fixed fitted density. The spectral residual therefore needs to be assessed separately from quadrature accuracy and density recovery.
 
 *Keywords:* nuclear magnetic resonance, powder spectra, local magnetic fields, inverse problems, physics-informed neural networks, Tikhonov regularization.
 
@@ -57,12 +57,14 @@ In the original physics-informed neural network (PINN) formulation, a network re
 
 = Physics and formulation of the inverse problem
 
-The observations are intensity samples $y_i$ at applied fields $B_i$, $i=1,dots,N$ (Fig. 1). Let $h$ denote the magnitude of the local field, $H=[a,b]$ its modeled range, and $f$ its probability density. We use $a=10^(-6)$ T and $b=0.20$ T. At fixed excitation frequency $nu_0$ the nominal Larmor field is $B_0=nu_0 slash gamma_f$, where $gamma_f$ is the gyromagnetic ratio in Hz/T. The nominal value in the experiments is $B_0=0.72525$ T. We write $B_c=B_0+delta$ for the effective center parameter in the resonance condition. The model is
+For sweep $j$, the input data are an ordered set of $N_j$ field–intensity pairs $cal(D)_j=((B_(j i), y_(j i)))_(i=1)^(N_j)$ and the nominal resonance field $B_0$. Here $B_(j i)>0$ is in tesla and $y_(j i) in RR$ is the normalized echo intensity (Fig. 1). Let $S_j$ be the set of indices available to fit the inverse solution. The estimator takes the full field grid and the intensities indexed by $S_j$. It returns a density $hat(f)_j$ on the local-field interval $H=[a,b]$ and a calculated spectrum $hat(g)_j$ at specified applied fields. The fits are separate across sweeps. Temperature identifies a sweep and is not an input feature of the network. We omit $j$ below.
+
+Let $h$ denote the magnitude of the local field and set $a=10^(-6)$ T and $b=0.20$ T. At fixed excitation frequency $nu_0$, the nominal Larmor field is $B_0=nu_0 slash gamma_f$, where $gamma_f$ is the gyromagnetic ratio in Hz/T. The nominal value is $B_0=0.72525$ T. Write $B_c=B_0+delta$ for the effective center in the resonance condition. The observation model is
 $ y_i &= g(B_i)+epsilon_i, quad
   g(B) = A (cal(K)_delta f)(B)+c, \
   (cal(K)_delta f)(B)&= integral_a^b K_delta(B,h) f(h) dif h, quad
   f>=0, quad integral_a^b f(h) dif h=1, $ <forward>
-where $A>=0$ controls the intensity scale, $c>=0$ is a constant background, and $epsilon_i$ is measurement error. Normalizing $f$ removes the scale ambiguity between $A$ and $f$. Estimation uses a regularized spectral misfit. Evaluation uses the root-mean-square error (RMSE) at original held-out samples and, when a reference density is available, the relative $L^2$ error of the reconstructed density.
+Here $A>=0$ is the intensity scale, $c>=0$ is a constant background, and $epsilon_i$ is measurement error. Normalizing $f$ fixes the scale of the density. For fixed $delta$ let $cal(A)_(delta,S):L^2(H) -> RR^(abs(S))$ be the sampled forward map with entries $(cal(A)_(delta,S) f)_i=(cal(K)_delta f)(B_i)$ for $i in S$. The inverse problem is to estimate $f,A,c,delta$ from $bold(y)_S=A cal(A)_(delta,S) f+c bold(1)+bold(epsilon)_S$ subject to the constraints in @forward and a bounded center correction. There are no density labels in this objective. The fitted density is the primary output, and its forward prediction is used to measure spectral accuracy. Density error can be measured on simulations with known $f$.
 
 == Resonance geometry and the powder kernel
 
@@ -106,11 +108,19 @@ The factor of two divides out the isotropic density $1/2$. This adjustment prese
 
 == Positive density and logarithmic field coordinate
 
-Let $L=b-a$ and $x=(h-a)/L$. For $s=0.05$, use the dimensionless coordinate $t(x)=log(1+x/s)/log(1+1/s)$. The network $m_theta$ has two hidden layers of 32 units with hyperbolic tangent activations. It defines
+Let $L=b-a$, $x(h)=(h-a)/L$, and $t(x)=log(1+x/s)/log(1+1/s)$ with $s=0.05$. The network takes the scalar $z=2t(x(h))-1$ at an evaluation point $h$. Its preactivation output is
+$ m_theta(z)=W_3 tanh(W_2 tanh(W_1 z+d_1)+d_2)+d_3, $ <network>
+where $W_1 in RR^(32 times 1)$, $W_2 in RR^(32 times 32)$, $W_3 in RR^(1 times 32)$, and the biases have the corresponding output dimensions. The 1,153 weights and biases form $theta$. With $"softplus"(v)=log(1+exp(v))$, the density model is
 $ v_theta(x) &= x(1-x)^2 "softplus"(m_theta(2t(x)-1)), \
   q_theta(x)&=v_theta(x) / integral_0^1 v_theta(z) dif z, quad
   f_theta(h)=q_theta(x)/L. $ <density>
-The taper sets the density to zero at both endpoints and its derivative to zero at $b$. These conditions constrain the solution near the boundary and may bias reconstructions if the measured system has appreciable mass there. The number of interior maxima is free. The implementation uses trapezoidal normalization at the current integration nodes, so unit mass for the continuous network is approached as the quadrature converges.
+The scalar output $f_theta(h)$ has units of inverse tesla. Measured pairs $(B_i,y_i)$ determine $theta$ through the loss and do not enter @network as features. The taper sets $f_theta(a)=f_theta(b)=f_theta'(b)=0$. This constrains the reconstruction near the endpoints. The implementation uses trapezoidal normalization at the current integration nodes. The normalization in @density is exact in the continuous formulation.
+
+*Physics-informed forward model.* Substituting @density into @forward gives the full map from the network parameters to the predicted intensity:
+$ g_(theta,A,c,delta)(B) = A
+  (integral_a^b K_delta(B,h) v_theta(x(h)) dif h) /
+  (integral_a^b v_theta(x(h)) dif h) + c. $ <pinn-forward>
+Here $v_theta$ is the tapered positive output defined in @density. The denominator normalizes the density on $[a,b]$. The network is evaluated at local-field coordinates $h$, whereas $B$ specifies the applied field at which the integral is evaluated.
 
 The logarithmic coordinate allocates a larger interval of $t$ per unit of $h$ near $a$. A curvature penalty applied to the density in that coordinate must account for the change in measure. With $ell=log(1+1/s)$ and $J(x)=dif x slash dif t=ell(s+x)$, set
 $ r_theta(t)=J(x(t))q_theta(x(t)), quad
@@ -130,12 +140,14 @@ We also penalize local contrasts of the calculated spectrum. Write $bold(s)_thet
 $ cal(J)(theta,A,c,delta) &= E_S+lambda_s E_s + A^2 R + P_delta, \
   R&=lambda_2 R_2(theta)+lambda_g norm(C bold(s)_theta)_2^2/n_C, \
   P_delta &= lambda_delta(delta/sigma_delta)^2. $ <objective>
-The contrast term uses the field coordinates and calculated intensities, including at the held-out coordinates. It provides a constraint on the spectrum and does not directly control curvature of the density. The factor $A^2$ puts the two curvature terms on the intensity scale of the data residual. The center correction is restricted to $abs(delta)<=0.003$ T, with $sigma_delta=0.0015$ T. The nominal center is retained when a regularized reference fit meets the compatibility criterion. Otherwise a scalar correction is considered using the available samples. An inferred correction alone cannot distinguish a physical shift from a field offset or model error.
+For fixed $delta$ and regularization weights, the fitting problem is $min_(theta in RR^1153, A,c>=0) cal(J)(theta,A,c,delta)$. The center correction is selected separately within $abs(delta)<=0.003$ T, with $sigma_delta=0.0015$ T. The nominal center is retained when a regularized reference fit meets the compatibility criterion. Otherwise a scalar correction is considered using the fitting intensities. An inferred correction can absorb physical shifts, field offsets or model error. The contrast term uses the calculated intensities at all known field coordinates. The factor $A^2$ scales both curvature terms with the squared signal amplitude.
 
 At fixed $(theta,delta)$, the terms depending on $A,c$ form a nonnegative weighted least-squares problem with a quadratic penalty on $A$. For combined weights normalized to sum to one, let $s_*$ denote the spectral shape on the combined sample and spline grid, $y_*$ the corresponding targets, and $rho=R/(1+lambda_s)$. The unconstrained minimizer satisfies
 $ A = "Cov"_w(s_*,y_*) / ("Var"_w(s_*)+rho), quad
   c="mean"_w(y_*)-A "mean"_w(s_*), $ <projection>
 when the denominator is positive. If the minimizer is outside the nonnegative quadrant, the minimum is attained on one of its two axes. Comparing the interior and boundary candidates eliminates $A,c$ from the network optimization. The remaining problem is nonconvex in $theta$.
+
+After selecting the regularization weights and center and optimizing $theta$, the outputs are $hat(f)(h)=f_(hat(theta))(h)$ and the spectrum obtained by evaluating @pinn-forward at the fitted parameters. The residual at measurement $i$ is $g_(theta,A,c,delta)(B_i)-y_i$. Its mean square over $S$ gives $E_S$ in @objective.
 
 == Exact cell integration and an error bound
 
@@ -163,15 +175,19 @@ The training filter allows mean squared error up to $tau^2 max(E_min,hat(sigma)^
 
 == Data, comparison procedure and criteria
 
-The experimental series consists of 22 field sweeps of #lithium in #compound from 3.5 to 25 K, with 27–71 field samples per sweep. The intensity is obtained from the integrated spin echo. The reported normalization divides each original sweep by its peak magnitude. In each complete block of five sorted field samples, one is assigned to validation and one to testing. The nearest available non-test point to $B_0$ is assigned to training by exchanging it with a training point when necessary. Internal validation uses three folds stratified by absolute field offset. Some archived runs reuse hyperparameter results from a previous fit on the same split.
+The experimental data consist of 22 #lithium field sweeps of #compound at 12 MHz from 3.5 to 25 K. Each file in `test_data/` supplies the columns `Field` and `Integral`. The first gives the applied field in tesla and the second gives the integrated spin-echo signal. The combined field range is 0.40–0.95 T. The sweeps contain 27–71 samples each, with 1,133 samples in total. The archived normalization divides each sweep by its peak magnitude. In each complete block of five sorted samples, one is assigned to validation and one to testing. The counts across sweeps are 691 training, 221 validation and 221 test samples. The nearest non-test point to $B_0$ is placed in training by exchange when necessary. Internal validation uses three folds stratified by absolute field offset. The archived synthetic runs reuse parameter selections from a previous fit on the same split.
 
 Held-out intensities are excluded from spline construction and direct fitting of the held-out predictor. The initial normalization of the real sweeps uses the full sweep, so the scale itself can depend on a held-out value. The split evaluates interpolation across held-out fields in a development series. It does not evaluate prediction of a new sweep or temperature.
 
-The nine synthetic densities cover Gaussian and Lorentzian peaks, their mixture, two and three Gaussian peaks, a peak near the low-field boundary, a step, a delta-like peak, and a narrow peak combined with a broad component. The generator uses the isotropic operator on a 70-node local-field grid with trapezoidal weights and 111 observation fields between 0.50 and 0.95 T. The delta-like density is a sampled Gaussian with a standard deviation of 0.55 grid spacings. One realization per profile is obtained by adding independent Gaussian noise with standard deviation 0.005 after normalizing the clean spectrum to peak height one. The neural fits use cell integration for the experimental series and a trapezoidal rule for this synthetic series.
+The nine synthetic densities cover Gaussian and Lorentzian peaks, their mixture, two and three Gaussian peaks, a peak near the low-field boundary, a step, a delta-like peak, and a narrow peak combined with a broad component. Let $bold(f)^star$ be the reference density at 70 equally spaced local-field nodes, $Q_"trap"$ the trapezoidal forward matrix, and $bold(v)=Q_"trap" bold(f)^star$ on 111 equally spaced applied fields in $[0.50,0.95]$ T. The synthetic input is $bold(y)=bold(v)/norm(bold(v))_infinity+bold(epsilon)$, with independent $epsilon_i tilde cal(N)(0,0.005^2)$. There is one noise draw per profile. The delta-like density is a sampled Gaussian with a standard deviation of 0.55 local-field grid spacings. The neural fits use cell integration for the experimental series and a trapezoidal rule for this synthetic series.
 
 The reference minimizes $norm(K bold(v)+c bold(1)-bold(y))_2^2 +lambda norm(D_2 bold(v))_2^2$ with $bold(v)>=0$ and a free constant $c$. Here $K$ evaluates @kernel at 70 nodes with the nominal center, and $D_2$ contains second differences with the boundary rows of the original implementation. The regularization weight is selected by the original generalized cross-validation (GCV) score on a logarithmic grid from $10^0$ to $10^10$. Its effective degrees of freedom are approximated from the singular values of $K$ using the ridge-filter trace. This trace does not account for the second-difference penalty, the free background, or the active constraints. The comparison measures the combined effect of each inversion procedure. @golub
 
 Spectral accuracy is evaluated by $"RMSE"_U=(abs(U)^(-1)sum_(i in U)(g(B_i)-y_i)^2)^(1/2)$ for the full or held-out index set $U$. Where a ground-truth density is available, we report $norm(hat(f)-f)_2 slash norm(f)_2$ using trapezoidal weights on the common 70-node grid. For comparisons between repeated fits, we use the one-dimensional Wasserstein distance $W_1=integral_a^b abs(hat(F)(h)-F(h)) dif h$, where $F$ and $hat(F)$ are cumulative probabilities. The location, width and reproducibility of peaks and the mass in the right tail are additional shape diagnostics.
+
+For each evaluation criterion, define the paired difference $D_j=E_j^"Tik"-E_j^"NN"$, where the two errors use the same sweep or simulated profile. A positive $D_j$ favors the neural fit. The unit of comparison is the sweep or profile. For held-out spectral RMSE and synthetic density error we report the median paired difference and an exact two-sided sign test. Let $n$ be the number of nonzero differences and $W=sum_j 1_(D_j>0)$. Under the null of independent signs with equal probabilities, $W tilde "Binomial"(n,1/2)$ and
+$ p=min(1, 2 dot 2^(-n) sum_(k=0)^min(W,n-W) binom(n,k)). $ <sign-test>
+For the median, the interval $[D_((k)),D_((n-k+1))]$ uses ordered differences and the largest $k$ with binomial coverage at least 95% for independent continuous differences with a common median. This gives nominal coverages of 98.3% for 22 pairs and 96.1% for nine pairs. All tested differences are nonzero at the reported precision. Dependence within the experimental temperature series and its use during development make these tests exploratory. The simulated profiles are fixed cases with one realization per profile. @dixon
 
 == Grid sensitivity at 14 K
 
@@ -183,19 +199,19 @@ With a small penalty weight, refitting on a fine grid reduced the discrepancy wh
 
 == Spectral error and density recovery
 
-#figure(table(columns: (1fr, auto, auto, auto), align: (left, right, right, right),
-    table.header([*Criterion*], [*Tikhonov*], [*Neural*], [*Lower neural error*]),
-    [Experimental, held-out RMSE], [0.03608], [0.01523], [19 / 22],
-    [Experimental, full-fit RMSE], [0.02389], [0.00549], [22 / 22],
-    [Synthetic, held-out RMSE], [0.00692], [0.00758], [5 / 9],
-    [Synthetic, relative density error], [0.1300], [0.1382], [4 / 9],
-  ), caption: [Arithmetic means of per-spectrum errors and counts of cases with lower error for the neural procedure. Results are from the v9.11 benchmark.]) <tab-results>
+#figure(table(columns: (1fr, auto, auto, auto, auto), align: (left, right, right, right, right),
+    table.header([*Criterion*], [*Tikhonov*], [*Neural*], [*Lower neural error*], [*$p$*]),
+    [Experimental, held-out RMSE], [0.03608], [0.01523], [19 / 22], [0.00086],
+    [Experimental, full-fit RMSE], [0.02389], [0.00549], [22 / 22], [—],
+    [Synthetic, held-out RMSE], [0.00692], [0.00758], [5 / 9], [1.00],
+    [Synthetic, relative density error], [0.1300], [0.1382], [4 / 9], [1.00],
+  ), caption: [Arithmetic means of per-sweep or per-profile errors, counts with lower neural error, and two-sided sign-test $p$-values under the independent-sign assumption. Full-fit RMSE is descriptive. All results are from v9.11.]) <tab-results>
 
-Mean held-out RMSE was 0.01523 for the neural method and 0.03608 for Tikhonov, a relative reduction of 58% on this series. The neural method had higher held-out RMSE at 4.5, 5.5 and 7.5 K (Fig. 4). At 7.5 K it gave a full-fit error of 0.01412 compared with 0.03487 for Tikhonov, while the held-out errors were 0.03348 and 0.00843, respectively. The experimental samples have no reference density, so these errors quantify spectral prediction only.
+Mean held-out RMSE was 0.01523 for the neural method and 0.03608 for Tikhonov, a relative reduction of 58% on this series. The median paired reduction was 0.01845, with a sign-based interval of $[0.00280,0.03313]$ and a two-sided $p$-value of 0.00086 under independent signs. This is evidence against equal win probabilities under that model. It does not quantify the benefit on an independent series. The neural method had higher held-out RMSE at 4.5, 5.5 and 7.5 K (Fig. 4). At 7.5 K the full-fit errors were 0.01412 for the neural method and 0.03487 for Tikhonov, while the held-out errors were 0.03348 and 0.00843, respectively. No reference density is available for the experimental sweeps.
 
 #panel("real_rmse", [Errors on the 22 experimental spectra. (a) Held-out RMSE for fits to the non-test samples. Open rings mark the three temperatures where the neural method gives the larger error. (b) RMSE when each method uses the full spectrum. Both panels have the same intensity-error scale.]) <fig-real>
 
-The synthetic results show that ranking the methods by spectral error can reverse their ranking by density error (Fig. 5). For the Gaussian–Lorentzian mixture, neural held-out RMSE fell from 0.00727 to 0.00569 while its density error rose from 0.0689 to 0.0972 relative to the reference method. The three-peak profile showed the opposite ranking, with density errors of 0.0947 and 0.0573 and held-out RMSE values of 0.00473 and 0.00524 for Tikhonov and the neural procedure, respectively. The delta-like peak yielded relative density errors of 0.4932 and 0.5478. The average over all synthetic cases favors Tikhonov on both metrics (Table 1).
+For the Gaussian–Lorentzian mixture, neural held-out RMSE fell from 0.00727 to 0.00569 while density error rose from 0.0689 to 0.0972. The three-peak profile showed the opposite ranking (Fig. 5). The delta-like peak gave density errors of 0.4932 for Tikhonov and 0.5478 for the neural method. Across the nine profiles the median paired density improvement was $-0.01650$, with a sign-based interval of $[-0.02830,0.01870]$. For held-out spectral RMSE it was $0.00001$, with an interval of $[-0.00099,0.00158]$. Both sign tests give $p=1.00$. The synthetic results do not resolve a systematic difference between the two procedures.
 
 #panel("synthetic_errors", [Ratios of neural to Tikhonov errors in nine simulations. (a) Relative $L^2$ density error after fitting the full spectrum. (b) Held-out spectral RMSE. The dashed line at one indicates equal errors. Circles denote lower neural error and squares denote higher neural error.]) <fig-synth>
 
@@ -217,7 +233,11 @@ For $h>=B_c$ the resonance geometry requires the full support condition $abs(B-h
 
 == Scope of the comparison
 
-The reported experimental reduction involves the network, quadrature, regularization, center treatment and background constraints together. A controlled comparison of representations would use the same forward matrix, background model, scale derived from fitting samples, and validation strategy. The synthetic spectra share the inversion's physical assumptions and use one noise draw per profile. An independently discretized generator, multiple noise and split realizations, and a separate experimental series would test robustness of the reported differences. Comparing moments or interval masses across temperatures would also require propagating uncertainty in the operator and nuisance parameters.
+Both procedures use Tikhonov regularization in the sense of minimizing a data discrepancy plus a penalty. To make the relation explicit, write $m=A f$ for the amplitude-scaled density and define the linear transformation $(cal(T)m)(t)=L J(x(t)) m(a+L x(t))$. Then $cal(T)m=A r_theta$ for $f=f_theta$, and $A^2 R_2(theta)=norm((cal(T)m)'')_2^2$. At fixed center the spectral prediction is linear in $(m,c)$. The original reference penalizes second differences of a discrete representation of $m$ in physical field coordinates. The neural estimator penalizes its transformed curvature and restricts $m$ to the family $brace.l A f_theta : A>=0, theta in RR^1153 brace.r$. @tikhonov
+
+For a fixed grid, center and regularization weight, the reference problem is a convex quadratic problem in the discretized density and background. The neural restriction changes the admissible set and leads to a nonconvex problem in network parameters. The spectral and interpolation terms in @objective also change the reconstruction criterion. The observed RMSE reduction measures the combined effect of these choices and the changes in quadrature, center treatment and background constraints. The sign test compares the completed procedures. It cannot attribute the difference to the neural representation or to any individual change.
+
+A matched comparison would use the same forward matrix, background model, scale computed from fitting samples, and validation strategy. With these factors fixed, one could compare a nonnegative discretization of the transformed curvature penalty with the neural representation under the same loss. Independent series and repeated noise realizations would permit a comparison with temperature dependence and noise variability accounted for. The present synthetic generator shares the inversion's physical assumptions and provides one draw per profile.
 
 = Conclusion
 
