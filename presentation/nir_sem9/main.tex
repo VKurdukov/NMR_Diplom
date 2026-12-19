@@ -259,13 +259,13 @@
         r_w(t)=\frac{M}{w}\varphi\!\left(\frac{t-t_0}{w}\right),\qquad
         \boxed{R_2(r_w)=\frac{M^2}{w^5}\int_{\mathbb R}[\varphi''(z)]^2\dd z.}
     \]
-    \textbf{Доказательство.} $r_w''(t)=Mw^{-3}\varphi''((t-t_0)/w)$. Подстановка $z=(t-t_0)/w$, $\dd t=w\dd z$ в $R_2=\int_0^1(r_w'')^2\dd t$ даёт множитель $M^2w^{-5}$.
-
-    \smallskip
     \centering
     \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{curvature_scaling.pdf}
     \par\raggedright
-    \textbf{Следствие.} При уменьшении ширины вдвое штраф возрастает в 32 раза при фиксированных массе и форме пика. Это объясняет чувствительность узких распределений к $\lambda_2$.
+    \textbf{Применение.} Штраф возрастает в 32 раза при уменьшении ширины вдвое. Логарифмическая координата и автоматический выбор $\lambda_2$ уменьшают риск пересглаживания.
+
+    \smallskip
+    \textbf{Точность полной модели.} Три гауссовых пика: относительная $L^2$-ошибка плотности 0,0947 у Тихонова и 0,0573 у PINN (снижение на 39,5\%).
 \end{frame}
 
 \begin{frame}{Теорема об ошибке ячеечной квадратуры}
@@ -275,9 +275,7 @@
         \boxed{\left|(\mathcal K_\delta f)(B_i)-(Q\mathbf f)_i\right|
         \leq\frac{\Delta^2}{8}\norm{f''}_\infty\int_a^b|K_\delta(B_i,h)|\dd h.}
     \]
-    \textbf{Доказательство.} Из $\norm{f-I_\Delta f}_\infty\le\Delta^2\norm{f''}_\infty/8$ следует оценка после интегрирования остатка с ядром и применения неравенства треугольника.
-    \par\smallskip
-    При фиксированной $f$ шаг $\Delta/2$ уменьшает верхнюю границу в 4 раза.
+    \textbf{Применение.} При фиксированной $f$ шаг $\Delta/2$ снижает оценку ошибки в 4 раза. При превышении допуска на изменение интеграла сеть переобучается на более точной сетке.
     \smallskip
     \begin{columns}[T,onlytextwidth]
       \begin{column}{0.49\textwidth}
@@ -288,9 +286,11 @@
       \begin{column}{0.49\textwidth}
         \centering
         \includegraphics[width=\linewidth,height=0.35\textheight,keepaspectratio]{quadrature.pdf}
-        \source{14 К. При фиксированных весах прежней сети Full RMSE вырос с 0,00202 до 0,01436.}
+        \source{14 К. Контроль с фиксированными весами каждой сети.}
       \end{column}
     \end{columns}
+    \smallskip
+    \textbf{Контроль 14 К.} На общей сетке из 4481 узла Full RMSE: $0{,}01436\to0{,}00222$ после обучения на 561 узле с более сильной регуляризацией.
 \end{frame}
 
 \begin{frame}{Данные и схема вычислительного эксперимента}
