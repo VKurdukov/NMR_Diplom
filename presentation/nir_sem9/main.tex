@@ -268,29 +268,29 @@
     \textbf{Точность полной модели.} Три гауссовых пика: относительная $L^2$-ошибка плотности 0,0947 у Тихонова и 0,0573 у PINN (снижение на 39,5\%).
 \end{frame}
 
-\begin{frame}{Теорема об ошибке ячеечной квадратуры}
-    \small
-    \textbf{Условие.} $f\in C^2([a,b])$, $\Delta=\max_j(h_{j+1}-h_j)$, $\mathbf f=(f(h_j))_j$, $I_\Delta f=\sum_j f(h_j)\phi_j$ — кусочно-линейный интерполянт. $Q_{ij}=\int_a^b K_\delta(B_i,h)\phi_j(h)\dd h$.
+\begin{frame}{Оценка ошибки численного интегрирования}
+    \small Пусть $I_\Delta f$ — кусочно-линейный интерполянт плотности $f\in C^2([a,b])$, $\Delta$ — максимальный шаг сетки, $\mathbf f=(f(h_j))_j$. Матрица $Q$ точно интегрирует интерполянт с учётом носителя ядра.
     \[
-        \boxed{\left|(\mathcal K_\delta f)(B_i)-(Q\mathbf f)_i\right|
-        \leq\frac{\Delta^2}{8}\norm{f''}_\infty\int_a^b|K_\delta(B_i,h)|\dd h.}
+        \left|(\mathcal K_\delta f)(B_i)-(Q\mathbf f)_i\right|
+        \leq\frac{\Delta^2}{8}\norm{f''}_\infty\int_a^b|K_\delta(B_i,h)|\dd h.
     \]
-    \textbf{Применение.} При фиксированной $f$ шаг $\Delta/2$ снижает оценку ошибки в 4 раза. При превышении допуска на изменение интеграла сеть переобучается на более точной сетке.
-    \smallskip
     \begin{columns}[T,onlytextwidth]
-      \begin{column}{0.49\textwidth}
+      \begin{column}{0.54\textwidth}
         \centering
-        \includegraphics[width=\linewidth,height=0.35\textheight,keepaspectratio]{quadrature_bound.pdf}
-        \source{Проверка на $f=2\sin^2(\pi x)/(b-a)$, $B=B_c+0{,}07$ Тл.}
+        \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{quadrature.pdf}
+        \source{14 К. Веса и нормировка каждой сети фиксированы при изменении числа узлов.}
       \end{column}
-      \begin{column}{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth,height=0.35\textheight,keepaspectratio]{quadrature.pdf}
-        \source{14 К. Контроль с фиксированными весами каждой сети.}
+      \begin{column}{0.43\textwidth}
+        \textbf{Диагностика 14 К.} При уточнении с 70 до 4481 узла ошибка прежней сети возросла с 0,00202 до 0,01436.
+
+        \medskip
+        \textbf{Контрольное обучение.} На 561 узле с более сильной регуляризацией получен Full RMSE 0,00222 при вычислении на 4481 узле.
+
+        \medskip
+        Поэтому проверяем интеграл на вложенных сетках и при необходимости повторяем обучение с уточнённой квадратурой.
       \end{column}
     \end{columns}
-    \smallskip
-    \textbf{Контроль 14 К.} На общей сетке из 4481 узла Full RMSE: $0{,}01436\to0{,}00222$ после обучения на 561 узле с более сильной регуляризацией.
+    \source{Оценка следует из классической погрешности линейной интерполяции (\href{https://www.cs.ubc.ca/~ascher/ag_2012/ag_slides/chap11.pdf}{Ascher, Greif, 2013}).}
 \end{frame}
 
 \begin{frame}{Данные и схема вычислительного эксперимента}
@@ -422,7 +422,7 @@
     \begin{itemize}
         \item Выведено уравнение Вольтерра для правого крыла и оценка устойчивости. Установлена неоднозначность по конечной выборке.
         \item Обоснована регуляризация в логарифмической координате. Выведен закон масштабирования штрафа $R_2\propto w^{-5}$.
-        \item Доказана оценка ошибки ячеечной квадратуры порядка $O(\Delta^2)$. Реализован контроль сетки и подготовлен черновик статьи.
+        \item Обоснован численный контроль погрешности интегрирования. Реализован адаптивный контроль сетки и подготовлен черновик статьи.
     \end{itemize}
     \medskip
     \textbf{Дальнейшие исследования}
