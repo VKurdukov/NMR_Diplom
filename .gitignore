@@ -17,7 +17,6 @@ coverage.xml
 # Игнорируем содержимое архива, но сохраняем перечисленные ниже исключения.
 # Не используем /pinn/archive/ целиком: Git тогда не увидит вложенные исключения.
 /pinn/archive/*
-!/pinn/archive/README.md
 
 # Принятая v9.11: исходники для отката, без дубликатов результатов и кешей.
 !/pinn/archive/v9111_before_v912_20261019/
@@ -50,6 +49,11 @@ coverage.xml
 !/pinn/archive/v912_experiment/synthetic_fixed/
 !/pinn/archive/v912_experiment/synthetic_anneal/
 
+# Копии текстовой документации внутри архивных снимков.
+# Актуальная история версий находится в pinn/VERSIONS.md.
+/pinn/archive/*/**/README.md
+/pinn/archive/*/**/VERSIONS.md
+
 # Локальные веса и промежуточные численные выгрузки нейросети.
 # Исходные измерения test_data/ и дипломные данные этим не затрагиваются.
 /pinn/**/*.pt
@@ -59,12 +63,29 @@ coverage.xml
 /pinn/**/*.npy
 /pinn/**/metrics.csv
 
-# Презентация: PDF, скрипт, пояснения и sources.json сохраняются в Git.
-# Рисунки и QA-превью воспроизводятся скриптом; промежуточные проверки не нужны.
+# Презентации: PDF, исходники и sources.json сохраняются в Git.
+# Локальные заметки выступлений и промежуточные файлы сборки.
+/presentation/slide_notes.md
+/presentation/nir_sem9/talk.md
+/presentation/nir_sem9/*.aux
+/presentation/nir_sem9/*.nav
+/presentation/nir_sem9/*.snm
+/presentation/nir_sem9/*.toc
+/presentation/nir_sem9/*.out
+/presentation/nir_sem9/*.vrb
+/presentation/nir_sem9/*.fls
+/presentation/nir_sem9/*.fdb_latexmk
+/presentation/nir_sem9/*.synctex.gz
+/presentation/nir_sem9/*.xdv
+
+# Рисунки старой презентации и QA-превью воспроизводятся скриптом.
 /presentation/figures/
 /presentation/preview/
 /presentation/layout_check.json
 /presentation/validation.json
+
+# Персональные отчёты НИР для деканата.
+/*NIR*report.pdf
 
 # Локальные настройки, секреты, временные файлы и системный мусор.
 .idea/
