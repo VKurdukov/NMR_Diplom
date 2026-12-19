@@ -30,6 +30,23 @@
 \newcommand{\norm}[1]{\left\lVert #1\right\rVert}
 \newcommand{\RMSE}{\operatorname{RMSE}}
 \newcommand{\source}[1]{\par\vspace{0.25em}{\scriptsize\color{Muted}#1}}
+% Set the case of labels in the archived figure legends while keeping the
+% archived images and plotted curves intact. Coordinates are relative to the
+% included panel, within the original legend's text region.
+\newcommand{\caselegendrow}[2]{%
+    \fill[white] (0.429,{#1-0.017}) rectangle (0.974,{#1+0.017});%
+    \node[anchor=west,inner sep=0pt,text=black,font=\fontsize{4.1}{4.6}\selectfont]
+        at (0.433,#1) {#2};%
+}
+\newcommand{\panelwithcase}[2]{%
+    \begin{tikzpicture}
+      \node[anchor=south west,inner sep=0pt] (panel) at (0,0)
+          {\includegraphics[width=\linewidth,viewport=20 282 435 531.5,clip]{#1}};
+      \begin{scope}[x={(panel.south east)},y={(panel.north west)}]
+          #2
+      \end{scope}
+    \end{tikzpicture}%
+}
 
 \title{Восстановление распределения локальных магнитных полей по спектрам ЯМР методами PINN}
 \author{Курдюков В. М.\\[0.4em]\small Научный руководитель — Грабовой А. В.,\\[-0.1em]кандидат физико-математических наук}
@@ -262,7 +279,7 @@
         \begin{itemize}
           \item 22 спектра, 3,5--25 К, частота 12 МГц.
           \item 1133 исходные точки (27--71 в спектре).
-          \item Разбиение: 691 TRAIN, 221 VALIDATION, 221 TEST.
+          \item Разбиение: 691 Train, 221 Validation, 221 Test.
         \end{itemize}
         \textbf{Симуляция}
         \begin{itemize}
@@ -273,7 +290,7 @@
     \begin{column}{0.49\textwidth}
         \textbf{Два режима восстановления}
         \begin{enumerate}
-          \item Подбор параметров по TRAIN и VALIDATION. Для проверки — обучение на их объединении, точный PCHIP по доступным узлам, RMSE на исходных TEST-точках.
+          \item Подбор параметров по Train и Validation. Для проверки — обучение на их объединении, точный PCHIP по доступным узлам, RMSE на исходных Test-точках.
           \item Для восстановления $f$ — отдельное обучение с точным PCHIP по всем исходным точкам спектра.
         \end{enumerate}
         Интерполяция задаёт мягкое ограничение формы между измерениями. Её значения зависимы от исходных узлов.
@@ -324,20 +341,25 @@
       \begin{column}{0.49\textwidth}
         \centering
         \textbf{3,5 К}\par\smallskip
-        \includegraphics[width=\linewidth,viewport=20 282 435 531.5,clip]{density_3.50K.png}
+        \panelwithcase{density_3.50K.png}{%
+          \caselegendrow{0.869}{Density MLP (Train+Validation; Test excluded)}%
+          \caselegendrow{0.8275}{Train sensitivity (not confidence interval)}%
+        }
         \smallskip
         \small Узкая компонента и широкая область больших локальных полей.
       \end{column}
       \begin{column}{0.49\textwidth}
         \centering
         \textbf{14 К}\par\smallskip
-        \includegraphics[width=\linewidth,viewport=20 282 435 531.5,clip]{density_14.00K.png}
+        \panelwithcase{density_14.00K.png}{%
+          \caselegendrow{0.869}{Density MLP (Train+Validation; Test excluded)}%
+        }
         \smallskip
         \small Узкое распределение с затухающим хвостом.
       \end{column}
     \end{columns}
     \medskip
-    \small Оранжевая кривая — Тихонов, синяя — PINN по всем измерениям, фиолетовая — PINN без TEST. Полоса на графике 3,5 К показывает разброс при проверке чувствительности на TRAIN.
+    \small Оранжевая кривая — Тихонов, синяя — PINN по всем измерениям, фиолетовая — PINN без Test. Полоса на графике 3,5 К показывает разброс при проверке чувствительности на Train.
 
     \source{Графики из завершённого эксперимента v9.11. Истинная плотность экспериментального образца неизвестна.}
 \end{frame}
@@ -346,8 +368,11 @@
     \begin{columns}[T,onlytextwidth]
     \begin{column}{0.51\textwidth}
         \centering
-        \includegraphics[width=\linewidth,viewport=22 282 435 531.5,clip]{mixture.png}
-        \source{Смесь Гаусса и Лоренца. Чёрная — истина, оранжевая — Тихонов, синяя — PINN (все точки), фиолетовая — без TEST. Полоса — чувствительность TRAIN.}
+        \panelwithcase{mixture.png}{%
+          \caselegendrow{0.8267}{Density MLP (Train+Validation; Test excluded)}%
+          \caselegendrow{0.7843}{Train sensitivity (not confidence interval)}%
+        }
+        \source{Смесь Гаусса и Лоренца. Чёрная — истина, оранжевая — Тихонов, синяя — PINN (все точки), фиолетовая — без Test. Полоса — чувствительность Train.}
     \end{column}
     \begin{column}{0.47\textwidth}
         \small
